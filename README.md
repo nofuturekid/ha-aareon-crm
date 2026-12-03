@@ -41,6 +41,11 @@ Sensors (one device per contract, value of the last complete month, attribute `p
 heating, hot water, and the standardized values, plus a diagnostic sensor "Last
 successful update".
 
+The consumption sensors have no state class, so the recorder keeps no statistics
+for them: use the statistics above for history and the Energy dashboard. Before
+0.1.1 they had the state class `measurement`; Home Assistant then offers to delete
+those old statistics under Settings, System, Repairs.
+
 ## Naming
 
 On setup (and later in the options) you choose a device name prefix, preset from the

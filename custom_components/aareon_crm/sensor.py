@@ -9,7 +9,6 @@ from homeassistant.components.sensor import (
     SensorDeviceClass,
     SensorEntity,
     SensorEntityDescription,
-    SensorStateClass,
 )
 from homeassistant.const import EntityCategory, UnitOfEnergy
 from homeassistant.core import HomeAssistant
@@ -28,8 +27,9 @@ CONSUMPTION_SENSORS = [
     SensorEntityDescription(
         key=f"{service}{suffix}",
         translation_key=f"{service}{suffix}",
+        # No state class: the value is one month's amount, not a meter reading or a
+        # measurement; long-term data comes from the external aareon_crm:* statistics.
         device_class=SensorDeviceClass.ENERGY,
-        state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
         suggested_display_precision=0,
     )

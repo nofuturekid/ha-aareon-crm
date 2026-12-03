@@ -57,6 +57,32 @@ async def test_setup_imports_statistics_and_creates_sensors(
     assert last is not None and last.state.startswith("2026-10-20")
 
 
+async def test_consumption_sensors_have_no_state_class(
+    hass, aioclient_mock, mock_entry: MockConfigEntry, freezer, caplog
+):
+    # A consumption sensor shows ONE month's amount: it is neither a meter reading
+    # (total/total_increasing) nor a measurement to average. Long-term data comes
+    # only from the external aareon_crm:* statistics. A state class would make the
+    # recorder keep a second, wrong statistic per sensor, and energy + measurement
+    # is rejected by Home Assistant with a warning on every start.
+    freezer.move_to("2026-10-20 12:00:00+02:00")
+    mock_portal(aioclient_mock)
+    mock_entry.add_to_hass(hass)
+    with patch(STATS):
+        await hass.config_entries.async_setup(mock_entry.entry_id)
+        await hass.async_block_till_done()
+
+    consumption = [
+        s
+        for s in hass.states.async_all("sensor")
+        if s.attributes.get("unit_of_measurement") == "kWh"
+    ]
+    assert len(consumption) == 6
+    for state in consumption:
+        assert "state_class" not in state.attributes, state.entity_id
+    assert "state class" not in caplog.text
+
+
 async def test_second_run_reimports_same_rows(hass, aioclient_mock, mock_entry):
     """Idempotency: the second update sends the identical full history again."""
     mock_portal(aioclient_mock)
