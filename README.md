@@ -43,8 +43,9 @@ successful update".
 
 The consumption sensors have no state class, so the recorder keeps no statistics
 for them: use the statistics above for history and the Energy dashboard. Before
-0.1.1 they had the state class `measurement`; Home Assistant then offers to delete
-those old statistics under Settings, System, Repairs.
+0.1.1 they had the state class `measurement`; their old statistics show up as
+"no longer has a state class" under Developer tools, Statistics, where they can be
+deleted with "Fix issue".
 
 ## Naming
 
