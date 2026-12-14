@@ -15,7 +15,7 @@ from custom_components.aareon_crm.api import (
     normalize_base_url,
 )
 
-from .conftest import BASE, FLAT_REF, KC, mock_portal
+from .conftest import BASE, CONSUMPTION_PATH, CONTRACTS_URL, FLAT_REF, KC, mock_portal
 
 
 def test_normalize_base_url():
@@ -39,6 +39,13 @@ async def test_login_fetch_logout(hass, aioclient_mock):
     assert token_call[2]["code"] == "the-code"
     logout = next(c for c in aioclient_mock.mock_calls if c[1].path.endswith("/logout"))
     assert logout[2]["refresh_token"] == "rt"
+    # The web app moved to the v3 "me" endpoints; the old unversioned paths can be
+    # switched off by Aareon at any time, so the client must not use them.
+    api_paths = [c[1].path for c in aioclient_mock.mock_calls if "/api/tenant/" in c[1].path]
+    assert api_paths == [
+        "/api/tenant/erp-data-provider/v3/me/contracts",
+        f"{CONSUMPTION_PATH}2019-01-01/to/2026-01-01/contract/{FLAT_REF}",
+    ]
     api_call = next(c for c in aioclient_mock.mock_calls if "consumption" in c[1].path)
     assert api_call[3]["Authorization"] == "Bearer at"
     assert api_call[1].raw_path.endswith("1000001%7C1%7C-1")
@@ -64,9 +71,7 @@ async def test_expired_token_is_auth_error(hass, aioclient_mock):
     client = AareonClient(async_get_clientsession(hass), BASE, "u", "p")
     await client.async_login()
     aioclient_mock.clear_requests()
-    aioclient_mock.get(
-        f"{BASE}/api/tenant/erp-data-provider/contracts?apply-crm-config-filter=1", status=401
-    )
+    aioclient_mock.get(CONTRACTS_URL, status=401)
     with pytest.raises(AareonAuthError):
         await client.async_get_contracts()
     assert KC

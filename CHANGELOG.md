@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Contracts and consumption are read from the portal's v3 endpoints, which its web app
+  uses now; statistic IDs and entity unique IDs are unchanged (#10).
+
 ## [0.1.3] - 2026-12-14
 
 ### Fixed

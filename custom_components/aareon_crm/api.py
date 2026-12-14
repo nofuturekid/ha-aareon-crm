@@ -261,10 +261,12 @@ class AareonClient:
             except ValueError as err:
                 raise AareonApiError("response is not JSON") from err
 
+    # The v3 "me" paths are the ones the portal's web app uses; the older
+    # unversioned paths still answer but may be retired without notice.
     async def async_get_contracts(self) -> list[dict[str, Any]]:
         """Return the tenant's contracts."""
         data = await self._get_json(
-            "/api/tenant/erp-data-provider/contracts?apply-crm-config-filter=1"
+            "/api/tenant/erp-data-provider/v3/me/contracts?apply-crm-config-filter=1"
         )
         if not isinstance(data, list):
             raise AareonApiError("contracts response has an unexpected format")
@@ -273,7 +275,7 @@ class AareonClient:
     async def async_get_consumption(self, reference: str, start: date, end: date) -> dict[str, Any]:
         """Return the raw consumption payload (`results`) of a contract reference."""
         path = (
-            f"/api/tenant/eed/users/consumption/from/{start.isoformat()}"
+            f"/api/tenant/eed/v3/me/consumption/from/{start.isoformat()}"
             f"/to/{end.isoformat()}/contract/{quote(reference, safe='')}"
         )
         data = await self._get_json(path)

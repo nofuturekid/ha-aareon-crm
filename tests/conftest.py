@@ -19,6 +19,8 @@ FIXTURES = Path(__file__).parent / "fixtures"
 FLAT_REF = "1000001|1|-1"
 WORKSHOP_REF = "1000001|1|-2"
 KC = f"{BASE}/realms/tenant/protocol/openid-connect"
+CONTRACTS_URL = f"{BASE}/api/tenant/erp-data-provider/v3/me/contracts?apply-crm-config-filter=1"
+CONSUMPTION_PATH = "/api/tenant/eed/v3/me/consumption/from/"
 LOGIN_FORM = (
     '<html><form id="kc-form-login" action="'
     f"{BASE}/realms/tenant/login-actions/authenticate?session_code=a&amp;tab_id=b"
@@ -63,7 +65,7 @@ def mock_portal(
     )
     mocker.post(f"{KC}/logout", status=204)
     mocker.get(
-        f"{BASE}/api/tenant/erp-data-provider/contracts?apply-crm-config-filter=1",
+        CONTRACTS_URL,
         json=contracts if contracts is not None else load("contracts.json"),
     )
     for ref, fixture in (
@@ -71,7 +73,10 @@ def mock_portal(
         (WORKSHOP_REF, "consumption_workshop.json"),
     ):
         mocker.get(
-            re.compile(rf".*/consumption/from/.*/contract/{re.escape(quote(ref, safe=''))}$"),
+            re.compile(
+                rf"{re.escape(BASE + CONSUMPTION_PATH)}.*/contract/"
+                rf"{re.escape(quote(ref, safe=''))}$"
+            ),
             json={"results": load(fixture)},
         )
 
