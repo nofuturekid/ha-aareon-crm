@@ -8,7 +8,8 @@ full history the portal offers (for example back to 2022). The portal's
 The only tenant-specific input is the portal URL (for example
 `https://example-town-crm.aareon.com`).
 
-Reported to work with LEG Wohnen (`https://portal.leg-wohnen.de`).
+Tested with WoBau Bernau (`https://wobau-bernau-crm.aareon.com`); reported to work with LEG
+Wohnen (`https://portal.leg-wohnen.de`).
 
 **Disclaimer:** this is an unofficial, community-made integration. It is not
 affiliated with, endorsed by or supported by Aareon or Techem; use it at your own risk.
