@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- News: "Latest news" sensor and "News" event entity (`published`) on the account
+  device, with the same stored baseline as requests (#12).
 - Requests: "Open requests" sensor and "Request update" event entity (`created`,
   `status_changed`, `landlord_response`) on the account device. Seen state is stored, so
   replies during a restart are reported; a fresh install fires nothing for old

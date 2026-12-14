@@ -111,6 +111,23 @@ Privacy: the request texts and the messages are never put into states, attribute
 events, the stored data or diagnostics. The subject is shown (latest request, event
 data) because it is what a notification needs.
 
+## News
+
+The landlord's news from the portal (for example water shut-offs or construction work)
+show up on the account device as well:
+
+- Sensor "Latest news": title of the newest published item (cut to 255 characters).
+  Attributes: `published` (creation date) and `url` (the item in the portal).
+- Event entity "News" with the event type `published` for every item that was not
+  there before. Event data: `title`, `date`, `summary` (plain text, at most 200
+  characters).
+
+Only items the portal marks as published count. Like requests, the seen items are
+stored, a fresh install only records a baseline, and a failing news request does not
+affect the consumption import. To get notified, use the automation above with
+`event.example_town_crm_aareon_com_news` and `trigger.to_state.attributes.title` /
+`summary`.
+
 ## Naming
 
 On setup (and later in the options) you choose a device name prefix, preset from the
@@ -141,7 +158,7 @@ same two files under `custom_integrations/aareon_crm/` in a pull request to
   locking the account.
 - A selected contract that disappears from the portal raises a repair issue.
 - Diagnostics download contains no credentials, contract numbers, names or addresses,
-  and of the requests only counts and status labels.
+  and of the requests and news only counts and status labels.
 
 ## Development
 

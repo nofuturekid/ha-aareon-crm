@@ -22,6 +22,7 @@ KC = f"{BASE}/realms/tenant/protocol/openid-connect"
 CONTRACTS_URL = f"{BASE}/api/tenant/erp-data-provider/v3/me/contracts?apply-crm-config-filter=1"
 CONSUMPTION_PATH = "/api/tenant/eed/v3/me/consumption/from/"
 CLAIMS_URL = f"{BASE}/api/tenant/claim-management/v3/me/claims?apply-crm-config-filter=1"
+NEWS_URL = f"{BASE}/api/cms/content/node/news?sort=-created"
 LOGIN_FORM = (
     '<html><form id="kc-form-login" action="'
     f"{BASE}/realms/tenant/login-actions/authenticate?session_code=a&amp;tab_id=b"
@@ -47,10 +48,12 @@ def mock_portal(
     password_ok: bool = True,
     contracts: list | None = None,
     claims: list | int | None = None,
+    news: dict | int | None = None,
 ) -> None:
     """Register the whole Keycloak + API conversation.
 
-    `claims` is the claims list, or an HTTP status to make that endpoint fail.
+    `claims` (list) and `news` (JSON:API document) replace the fixtures; an int is
+    an HTTP status that makes the endpoint fail.
     """
     mocker.get(f"{BASE}/", status=301, headers={"Location": f"{BASE}/app/"})
     mocker.get(f"{BASE}/api/auth-info", json={"realm": "tenant", "client-id": "crm-frontend-app"})
@@ -80,6 +83,10 @@ def mock_portal(
         mocker.get(CLAIMS_URL, status=claims)
     else:
         mocker.get(CLAIMS_URL, json=claims if claims is not None else load("claims.json"))
+    if isinstance(news, int):
+        mocker.get(NEWS_URL, status=news)
+    else:
+        mocker.get(NEWS_URL, json=news if news is not None else load("news.json"))
     for ref, fixture in (
         (FLAT_REF, "consumption_flat.json"),
         (WORKSHOP_REF, "consumption_workshop.json"),

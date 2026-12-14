@@ -54,4 +54,5 @@ async def async_get_config_entry_diagnostics(
                 Counter(str((c.get("status") or {}).get("label")) for c in data.claims)
             ),
         },
+        "news": None if data.news is None else {"published": len(data.news)},
     }

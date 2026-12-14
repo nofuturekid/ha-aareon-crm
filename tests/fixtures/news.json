@@ -1,0 +1,51 @@
+{
+ "jsonapi": {"version": "1.0"},
+ "data": [
+  {
+   "type": "node--news",
+   "id": "11111111-1111-4111-8111-111111111111",
+   "attributes": {
+    "drupal_internal__nid": 11,
+    "title": "Water shut-off in Example St.",
+    "created": "2026-11-28T09:00:00+00:00",
+    "changed": "2026-11-28T09:30:00+00:00",
+    "status": true,
+    "sticky": false,
+    "body": {
+     "value": "<p>Full text</p>",
+     "processed": "<p>Full text</p>",
+     "summary": "<p>On <strong>Monday</strong> the water is off from 8 to 12 &amp; the heating too.</p>"
+    },
+    "path": {"alias": "/water-shut-off"}
+   }
+  },
+  {
+   "type": "node--news",
+   "id": "22222222-2222-4222-8222-222222222222",
+   "attributes": {
+    "drupal_internal__nid": 12,
+    "title": "Welcome to the new portal",
+    "created": "2025-05-01T10:00:00+00:00",
+    "changed": "2026-12-01T10:00:00+00:00",
+    "status": true,
+    "sticky": true,
+    "body": {"value": "<p>Hello</p>", "processed": "<p>Hello</p>", "summary": ""},
+    "path": {"alias": "/welcome"}
+   }
+  },
+  {
+   "type": "node--news",
+   "id": "33333333-3333-4333-8333-333333333333",
+   "attributes": {
+    "drupal_internal__nid": 13,
+    "title": "Draft, not published",
+    "created": "2026-12-10T10:00:00+00:00",
+    "changed": "2026-12-10T10:00:00+00:00",
+    "status": false,
+    "sticky": false,
+    "body": {"value": "", "processed": "", "summary": ""},
+    "path": {"alias": null}
+   }
+  }
+ ]
+}

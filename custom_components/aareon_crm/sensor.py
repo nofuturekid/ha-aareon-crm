@@ -18,8 +18,8 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
-from . import claims
-from .const import DOMAIN, SERVICE_KEYS
+from . import claims, news
+from .const import CONF_PORTAL_URL, DOMAIN, SERVICE_KEYS
 from .coordinator import AareonConfigEntry, AareonCoordinator, ContractData
 from .entity import portal_device
 from .statistics import last_complete_month
@@ -51,6 +51,7 @@ async def async_setup_entry(
     entities: list[SensorEntity] = [
         AareonLastUpdateSensor(coordinator),
         AareonOpenRequestsSensor(coordinator),
+        AareonLatestNewsSensor(coordinator),
     ]
     for reference, contract in coordinator.data.contracts.items():
         for description in CONSUMPTION_SENSORS:
@@ -208,3 +209,45 @@ class AareonOpenRequestsSensor(CoordinatorEntity[AareonCoordinator], SensorEntit
         """Counts and the latest request's date and subject."""
         items = self.coordinator.data.claims
         return None if items is None else claims.summary(items)
+
+
+class AareonLatestNewsSensor(CoordinatorEntity[AareonCoordinator], SensorEntity):
+    """Title of the newest published news item."""
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "latest_news"
+
+    def __init__(self, coordinator: AareonCoordinator) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator)
+        entry = coordinator.config_entry
+        self._attr_unique_id = f"{entry.entry_id}_latest_news"
+        self._attr_device_info = portal_device(entry)
+
+    def _latest(self) -> dict[str, Any] | None:
+        items = self.coordinator.data.news
+        return items[0] if items else None
+
+    @property
+    def available(self) -> bool:
+        """Unavailable until the portal returned the news once."""
+        return super().available and self.coordinator.data.news is not None
+
+    @property
+    def native_value(self) -> str | None:
+        """Title, cut to the 255 characters a state may have."""
+        latest = self._latest()
+        if latest is None:
+            return None
+        return news.plain_text(latest["attributes"].get("title"), news.STATE_LENGTH)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Publication date and link to the item in the portal."""
+        latest = self._latest()
+        if latest is None:
+            return None
+        return {
+            "published": latest["attributes"].get("created"),
+            "url": news.link(self.coordinator.config_entry.data[CONF_PORTAL_URL], latest),
+        }

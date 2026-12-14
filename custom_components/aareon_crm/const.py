@@ -17,7 +17,7 @@ SERVICE_KEYS = {SERVICE_HEATING: "heating", SERVICE_HOT_WATER: "hot_water"}
 CONF_PREFIX = "prefix"
 CONF_NAMES = "names"
 
-# Per config entry: what was last seen of requests, so changes during a restart
+# Per config entry: what was last seen of requests and news, so changes during a restart
 # are still reported and a fresh install only records a baseline.
 STORAGE_VERSION = 1
 

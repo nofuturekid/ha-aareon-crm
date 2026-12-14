@@ -1,7 +1,7 @@
 """Data coordinator: fetch consumption and import it as external statistics.
 
-Requests are fetched in the same refresh but are optional: if they fail, the
-consumption import goes on and the last known requests stay.
+Requests and news are fetched in the same refresh but are optional: if they fail,
+the consumption import goes on and their last known data stays.
 """
 
 from __future__ import annotations
@@ -29,6 +29,7 @@ from homeassistant.util import dt as dt_util
 from homeassistant.util import slugify
 
 from . import claims as claims_mod
+from . import news as news_mod
 from .api import AareonAuthError, AareonClient, AareonError
 from .claims import PortalEvent
 from .const import (
@@ -70,8 +71,10 @@ class AareonData:
     last_update: datetime
     # None until the portal answered once (or if it has no request module).
     claims: list[dict[str, Any]] | None = None
-    # Changes found in this refresh; the event entity takes them out when it fires.
+    news: list[dict[str, Any]] | None = None
+    # Changes found in this refresh; the event entities take them out when they fire.
     claim_events: list[PortalEvent] = field(default_factory=list)
+    news_events: list[PortalEvent] = field(default_factory=list)
 
 
 def _balance(contract: dict[str, Any]) -> float | None:
@@ -136,6 +139,7 @@ class AareonCoordinator(DataUpdateCoordinator[AareonData]):
                         balance=_balance(contract),
                     )
                 claims = await self._fetch_optional("requests", self._client.async_get_claims)
+                news = await self._fetch_optional("news", self._client.async_get_news)
             finally:
                 await self._client.async_logout()
         except AareonAuthError as err:
@@ -146,7 +150,22 @@ class AareonCoordinator(DataUpdateCoordinator[AareonData]):
         for contract in data.values():
             self._import_statistics(contract)
         result = AareonData(contracts=data, last_update=dt_util.utcnow())
-        await self._track_claims(result, claims)
+        if claims is None:
+            result.claims = self.data.claims if self.data else None
+        else:
+            result.claims = claims
+            result.claim_events = await self._track(
+                "claims", claims_mod.snapshot(claims), lambda prev: claims_mod.diff(prev, claims)
+            )
+        if news is None:
+            result.news = self.data.news if self.data else None
+        else:
+            result.news = news_mod.published(news)
+            result.news_events = await self._track(
+                "news", news_mod.snapshot(news), lambda prev: news_mod.diff(prev, news)
+            )
+        if claims is not None or news is not None:
+            await self._store.async_save(self._seen)
         return result
 
     async def _fetch_optional[T](self, what: str, fetch: Callable[[], Awaitable[T]]) -> T | None:
@@ -169,19 +188,22 @@ class AareonCoordinator(DataUpdateCoordinator[AareonData]):
             _LOGGER.info("Fetching %s works again", what)
         return result
 
-    async def _track_claims(self, result: AareonData, claims: list[dict[str, Any]] | None) -> None:
-        """Diff against the persisted snapshot; the first snapshot is only a baseline."""
-        if claims is None:
-            result.claims = self.data.claims if self.data else None
-            return
-        result.claims = claims
+    async def _track(
+        self,
+        key: str,
+        snapshot: Any,
+        changes: Callable[[Any], list[PortalEvent]],
+    ) -> list[PortalEvent]:
+        """Diff against the persisted snapshot; the first snapshot is only a baseline.
+
+        A failed fetch never gets here, so the snapshot does not move and the
+        next successful fetch still reports what changed in between.
+        """
         if self._seen is None:
             self._seen = await self._store.async_load() or {}
-        previous = self._seen.get("claims")
-        if previous is not None:
-            result.claim_events = claims_mod.diff(previous, claims)
-        self._seen["claims"] = claims_mod.snapshot(claims)
-        await self._store.async_save(self._seen)
+        previous = self._seen.get(key)
+        self._seen[key] = snapshot
+        return [] if previous is None else changes(previous)
 
     def _contract_name(self, contract: dict[str, Any]) -> str:
         """Device name: '<prefix> <name>' if configured, else the portal's label."""

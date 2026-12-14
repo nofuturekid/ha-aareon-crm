@@ -94,6 +94,9 @@
       },
       "open_requests": {
         "name": "Offene Anliegen"
+      },
+      "latest_news": {
+        "name": "Neuigkeiten"
       }
     },
     "event": {
@@ -105,6 +108,16 @@
               "created": "Neues Anliegen",
               "status_changed": "Status geändert",
               "landlord_response": "Antwort des Vermieters"
+            }
+          }
+        }
+      },
+      "news": {
+        "name": "Neuigkeiten-Meldung",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "published": "Veröffentlicht"
             }
           }
         }
