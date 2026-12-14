@@ -102,6 +102,10 @@ contacted.
 
 ## Releasing
 
+Every pull request adds its line under `## [Unreleased]` in `CHANGELOG.md`
+([Keep a Changelog](https://keepachangelog.com/en/1.1.0/)). For a release, turn that
+section into `## [x.y.z] - date`.
+
 HACS installs from GitHub releases. Set `version` in `manifest.json`, merge to `main`,
 then push a matching tag (`git tag -s v0.1.1 && git push origin v0.1.1`). The `release`
 workflow checks that tag and manifest version agree and creates the GitHub release with
