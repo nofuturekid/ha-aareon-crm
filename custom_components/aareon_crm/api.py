@@ -290,7 +290,8 @@ class AareonClient:
         )
         if not isinstance(data, list):
             raise AareonApiError("claims response has an unexpected format")
-        return data
+        # Drop malformed elements here, so one odd entry cannot fail the whole refresh.
+        return [claim for claim in data if isinstance(claim, dict)]
 
     async def async_get_news(self) -> list[dict[str, Any]]:
         """Return the landlord's news items (Drupal JSON:API `data`), newest first."""

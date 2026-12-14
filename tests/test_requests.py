@@ -136,6 +136,18 @@ async def test_open_requests_sensor(hass, aioclient_mock, mock_entry: MockConfig
     assert "SECRET" not in str(state.attributes)
 
 
+async def test_malformed_claim_element_is_skipped(
+    hass, aioclient_mock, mock_entry: MockConfigEntry
+):
+    # One odd element in the portal's list must not fail the refresh: the import
+    # would have run, but every sensor would go unavailable until the portal is fixed.
+    mock_portal(aioclient_mock, claims=[*load("claims.json"), None, "x"])
+    await _setup(hass, mock_entry)
+    state = hass.states.get("sensor.portal_example_com_open_requests")
+    assert state.state == "1"
+    assert state.attributes["total_requests"] == 2
+
+
 async def test_first_run_is_baseline_then_changes_fire(
     hass, aioclient_mock, mock_entry: MockConfigEntry, hass_storage
 ):

@@ -178,7 +178,7 @@ class AareonLastUpdateSensor(CoordinatorEntity[AareonCoordinator], SensorEntity)
 
 
 class AareonOpenRequestsSensor(CoordinatorEntity[AareonCoordinator], SensorEntity):
-    """Number of requests that are not closed; attributes carry no free text."""
+    """Number of requests that are not closed; attributes carry no request content."""
 
     _attr_has_entity_name = True
     _attr_translation_key = "open_requests"
