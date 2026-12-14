@@ -14,7 +14,11 @@
     "reference": "1000001|1|9",
     "label": "Wohnraum"
    }
-  }
+  },
+  "balance": -12.5,
+  "livingSpace": 60.0,
+  "startDate": "2020-01-01",
+  "endDate": null
  },
  {
   "id": 2,

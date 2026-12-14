@@ -53,6 +53,11 @@ Sensors (one device per contract, value of the last complete month, attribute `p
 heating, hot water, and the standardized values, plus a diagnostic sensor "Last
 successful update".
 
+"Account balance" (per contract, in EUR) shows the rent account balance exactly as
+shown by the portal; the integration does not interpret the sign. It is financial data,
+so the sensor is disabled by default: enable it under the contract device if you want
+it. Contracts for which the portal reports no balance get no such sensor.
+
 The consumption sensors have no state class, so the recorder keeps no statistics
 for them: use the statistics above for history and the Energy dashboard. Before
 0.1.1 they had the state class `measurement`; their old statistics show up as

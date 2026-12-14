@@ -7,6 +7,8 @@ from unittest.mock import patch
 from homeassistant.components.diagnostics import REDACTED
 from homeassistant.components.recorder.statistics import valid_statistic_id
 from homeassistant.config_entries import ConfigEntryState
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.components.diagnostics import (
@@ -166,7 +168,7 @@ async def test_diagnostics_are_redacted(hass, hass_client, aioclient_mock, mock_
     assert diag["entry"]["password"] == REDACTED
     assert diag["entry"]["username"] == REDACTED
     dumped = str(diag)
-    for secret in ("user@example.com", "10001", "Example St", "pw'"):
+    for secret in ("user@example.com", "10001", "Example St", "pw'", "12.5"):
         assert secret not in dumped
     assert diag["contracts"][0]["heating"]["first"] == "2022-02"
 
@@ -202,3 +204,34 @@ async def test_diagnostics_hide_prefix_names_and_contract_numbers(
         "pw'",
     ):
         assert secret not in dumped
+
+
+async def test_balance_sensor_is_disabled_by_default(
+    hass, aioclient_mock, mock_entry: MockConfigEntry
+):
+    # The balance is financial data: it must not show up on dashboards or in the
+    # recorder unless the user enables it. A contract without `balance` gets no
+    # sensor at all instead of a permanently unavailable one.
+    mock_portal(aioclient_mock)
+    mock_entry.add_to_hass(hass)
+    with patch(STATS):
+        await hass.config_entries.async_setup(mock_entry.entry_id)
+        await hass.async_block_till_done()
+    registry = er.async_get(hass)
+    entity_id = registry.async_get_entity_id("sensor", DOMAIN, "10001_balance")
+    assert entity_id is not None
+    assert registry.async_get(entity_id).disabled_by is er.RegistryEntryDisabler.INTEGRATION
+    assert hass.states.get(entity_id) is None
+    assert registry.async_get_entity_id("sensor", DOMAIN, "10002_balance") is None
+
+    registry.async_update_entity(entity_id, disabled_by=None)
+    with patch(STATS):
+        await hass.config_entries.async_reload(mock_entry.entry_id)
+        await hass.async_block_till_done()
+    state = hass.states.get(entity_id)
+    # Reported value unchanged, sign included ("as shown by the portal").
+    assert state.state == "-12.5"
+    assert state.attributes["unit_of_measurement"] == "EUR"
+    assert state.attributes["device_class"] == "monetary"
+    device = dr.async_get(hass).async_get(registry.async_get(entity_id).device_id)
+    assert (DOMAIN, "10001") in device.identifiers

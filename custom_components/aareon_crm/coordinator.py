@@ -48,6 +48,8 @@ class ContractData:
     number: str
     name: str
     months: Months = field(default_factory=dict)
+    # Rent account balance exactly as the portal reports it (sign meaning unknown).
+    balance: float | None = None
 
 
 @dataclass
@@ -56,6 +58,14 @@ class AareonData:
 
     contracts: dict[str, ContractData]
     last_update: datetime
+
+
+def _balance(contract: dict[str, Any]) -> float | None:
+    """The contract's `balance`, or None if the portal does not report one."""
+    try:
+        return float(contract["balance"])
+    except (KeyError, TypeError, ValueError):
+        return None
 
 
 class AareonCoordinator(DataUpdateCoordinator[AareonData]):
@@ -104,6 +114,7 @@ class AareonCoordinator(DataUpdateCoordinator[AareonData]):
                         number=str(contract["number"]),
                         name=self._contract_name(contract),
                         months=parse_consumption(results),
+                        balance=_balance(contract),
                     )
             finally:
                 await self._client.async_logout()

@@ -88,6 +88,9 @@
       },
       "last_update": {
         "name": "Last successful update"
+      },
+      "balance": {
+        "name": "Account balance"
       }
     }
   },

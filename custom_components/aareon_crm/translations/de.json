@@ -88,6 +88,9 @@
       },
       "last_update": {
         "name": "Letzte erfolgreiche Aktualisierung"
+      },
+      "balance": {
+        "name": "Kontostand"
       }
     }
   },

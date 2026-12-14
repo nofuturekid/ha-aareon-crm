@@ -18,7 +18,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN, SERVICE_KEYS
-from .coordinator import AareonConfigEntry, AareonCoordinator
+from .coordinator import AareonConfigEntry, AareonCoordinator, ContractData
 from .statistics import last_complete_month
 
 PARALLEL_UPDATES = 0
@@ -51,7 +51,19 @@ async def async_setup_entry(
             service = description.key.removesuffix("_standardized")
             if service in contract.months:
                 entities.append(AareonConsumptionSensor(coordinator, reference, description))
+        if contract.balance is not None:
+            entities.append(AareonBalanceSensor(coordinator, reference))
     async_add_entities(entities)
+
+
+def _contract_device(contract: ContractData) -> DeviceInfo:
+    return DeviceInfo(
+        identifiers={(DOMAIN, contract.number)},
+        name=contract.name,
+        manufacturer="Aareon",
+        model="Mieterportal",
+        entry_type=DeviceEntryType.SERVICE,
+    )
 
 
 class AareonConsumptionSensor(CoordinatorEntity[AareonCoordinator], SensorEntity):
@@ -71,13 +83,7 @@ class AareonConsumptionSensor(CoordinatorEntity[AareonCoordinator], SensorEntity
         self._reference = reference
         contract = coordinator.data.contracts[reference]
         self._attr_unique_id = f"{contract.number}_{description.key}"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, contract.number)},
-            name=contract.name,
-            manufacturer="Aareon",
-            model="Mieterportal",
-            entry_type=DeviceEntryType.SERVICE,
-        )
+        self._attr_device_info = _contract_device(contract)
 
     def _last(self):
         contract = self.coordinator.data.contracts.get(self._reference)
@@ -110,6 +116,37 @@ class AareonConsumptionSensor(CoordinatorEntity[AareonCoordinator], SensorEntity
         if last is None:
             return None
         return {"period": last[0], "estimated": last[1].estimated}
+
+
+class AareonBalanceSensor(CoordinatorEntity[AareonCoordinator], SensorEntity):
+    """Rent account balance of a contract, as the portal shows it."""
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "balance"
+    _attr_device_class = SensorDeviceClass.MONETARY
+    # ISO 4217 code, as the monetary device class expects.
+    _attr_native_unit_of_measurement = "EUR"
+    # Financial data: only shown once the user enables it on purpose.
+    _attr_entity_registry_enabled_default = False
+
+    def __init__(self, coordinator: AareonCoordinator, reference: str) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator)
+        self._reference = reference
+        contract = coordinator.data.contracts[reference]
+        self._attr_unique_id = f"{contract.number}_balance"
+        self._attr_device_info = _contract_device(contract)
+
+    @property
+    def available(self) -> bool:
+        """Unavailable while the contract is missing or reports no balance."""
+        return super().available and self.native_value is not None
+
+    @property
+    def native_value(self) -> float | None:
+        """Balance as reported; the sign is not reinterpreted."""
+        contract = self.coordinator.data.contracts.get(self._reference)
+        return None if contract is None else contract.balance
 
 
 class AareonLastUpdateSensor(CoordinatorEntity[AareonCoordinator], SensorEntity):
