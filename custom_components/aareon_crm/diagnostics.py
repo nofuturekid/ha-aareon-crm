@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from typing import Any
 
 from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import HomeAssistant
 
+from .claims import is_closed
 from .const import CONF_CONTRACTS, CONF_NAMES, CONF_PORTAL_URL, CONF_PREFIX
 from .coordinator import AareonConfigEntry
 
@@ -42,4 +44,14 @@ async def async_get_config_entry_diagnostics(
             }
             for contract in data.contracts.values()
         ],
+        # Counts and status labels only: subjects and messages are personal.
+        "requests": None
+        if data.claims is None
+        else {
+            "total": len(data.claims),
+            "open": sum(not is_closed(c) for c in data.claims),
+            "statuses": dict(
+                Counter(str((c.get("status") or {}).get("label")) for c in data.claims)
+            ),
+        },
     }

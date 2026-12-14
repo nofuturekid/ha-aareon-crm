@@ -1,0 +1,36 @@
+[
+ {
+  "id": 501,
+  "creationTime": "2026-03-02T09:15:00+01:00",
+  "status": {"id": 3, "label": "Closed"},
+  "subject": "Dripping tap",
+  "content": "SECRET-CONTENT the kitchen tap drips",
+  "claimCategory": "Repair",
+  "claimType": null,
+  "contract": {"reference": "1000001|1|-1", "label": "Rental contract | 10001"},
+  "contractNumber": "10001",
+  "authorRole": "tenant",
+  "responses": [
+   {
+    "responseTime": "2026-03-04T11:00:00+01:00",
+    "message": "SECRET-MESSAGE plumber comes Friday",
+    "isResponseFromERP": true,
+    "attachments": [],
+    "authorRole": "employee"
+   }
+  ]
+ },
+ {
+  "id": 502,
+  "creationTime": "2026-11-20T18:30:00+01:00",
+  "status": {"id": 1, "label": "Unacknowledged"},
+  "subject": "Heating noise",
+  "content": "SECRET-CONTENT radiator knocks at night",
+  "claimCategory": "Heating",
+  "claimType": "Radiator",
+  "contract": {"reference": "1000001|1|-1", "label": "Rental contract | 10001"},
+  "contractNumber": "10001",
+  "authorRole": "tenant",
+  "responses": []
+ }
+]

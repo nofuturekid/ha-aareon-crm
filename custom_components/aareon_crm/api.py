@@ -282,3 +282,12 @@ class AareonClient:
         if not isinstance(data, dict) or "results" not in data:
             raise AareonApiError("consumption response has an unexpected format")
         return data["results"]
+
+    async def async_get_claims(self) -> list[dict[str, Any]]:
+        """Return the tenant's requests (claims, damage reports) with their responses."""
+        data = await self._get_json(
+            "/api/tenant/claim-management/v3/me/claims?apply-crm-config-filter=1"
+        )
+        if not isinstance(data, list):
+            raise AareonApiError("claims response has an unexpected format")
+        return data

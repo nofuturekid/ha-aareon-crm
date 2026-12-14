@@ -1,8 +1,13 @@
-"""Data coordinator: fetch consumption and import it as external statistics."""
+"""Data coordinator: fetch consumption and import it as external statistics.
+
+Requests are fetched in the same refresh but are optional: if they fail, the
+consumption import goes on and the last known requests stay.
+"""
 
 from __future__ import annotations
 
 import logging
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from typing import Any
@@ -18,11 +23,14 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 from homeassistant.util import slugify
 
+from . import claims as claims_mod
 from .api import AareonAuthError, AareonClient, AareonError
+from .claims import PortalEvent
 from .const import (
     CONF_CONTRACTS,
     CONF_NAMES,
@@ -30,7 +38,9 @@ from .const import (
     CONF_PREFIX,
     DOMAIN,
     HISTORY_START,
+    STORAGE_VERSION,
     UPDATE_INTERVAL,
+    storage_key,
 )
 from .naming import device_name
 from .statistics import Months, build_statistics, parse_consumption
@@ -58,6 +68,10 @@ class AareonData:
 
     contracts: dict[str, ContractData]
     last_update: datetime
+    # None until the portal answered once (or if it has no request module).
+    claims: list[dict[str, Any]] | None = None
+    # Changes found in this refresh; the event entity takes them out when it fires.
+    claim_events: list[PortalEvent] = field(default_factory=list)
 
 
 def _balance(contract: dict[str, Any]) -> float | None:
@@ -88,6 +102,11 @@ class AareonCoordinator(DataUpdateCoordinator[AareonData]):
             entry.data[CONF_USERNAME],
             entry.data[CONF_PASSWORD],
         )
+        self._store: Store[dict[str, Any]] = Store(
+            hass, STORAGE_VERSION, storage_key(entry.entry_id)
+        )
+        self._seen: dict[str, Any] | None = None
+        self._failing: set[str] = set()
 
     async def _async_update_data(self) -> AareonData:
         selected: list[str] = self.config_entry.options.get(
@@ -116,6 +135,7 @@ class AareonCoordinator(DataUpdateCoordinator[AareonData]):
                         months=parse_consumption(results),
                         balance=_balance(contract),
                     )
+                claims = await self._fetch_optional("requests", self._client.async_get_claims)
             finally:
                 await self._client.async_logout()
         except AareonAuthError as err:
@@ -125,7 +145,43 @@ class AareonCoordinator(DataUpdateCoordinator[AareonData]):
 
         for contract in data.values():
             self._import_statistics(contract)
-        return AareonData(contracts=data, last_update=dt_util.utcnow())
+        result = AareonData(contracts=data, last_update=dt_util.utcnow())
+        await self._track_claims(result, claims)
+        return result
+
+    async def _fetch_optional[T](self, what: str, fetch: Callable[[], Awaitable[T]]) -> T | None:
+        """Fetch an optional part; a failure is logged once and yields None.
+
+        Auth errors are caught too: a portal without the module may answer 403,
+        which must not start a reauthentication for a working login.
+        """
+        try:
+            result = await fetch()
+        except AareonError as err:
+            if what not in self._failing:
+                self._failing.add(what)
+                _LOGGER.warning("Could not fetch %s, keeping the last data: %s", what, err)
+            else:
+                _LOGGER.debug("Fetching %s still fails: %s", what, err)
+            return None
+        if what in self._failing:
+            self._failing.discard(what)
+            _LOGGER.info("Fetching %s works again", what)
+        return result
+
+    async def _track_claims(self, result: AareonData, claims: list[dict[str, Any]] | None) -> None:
+        """Diff against the persisted snapshot; the first snapshot is only a baseline."""
+        if claims is None:
+            result.claims = self.data.claims if self.data else None
+            return
+        result.claims = claims
+        if self._seen is None:
+            self._seen = await self._store.async_load() or {}
+        previous = self._seen.get("claims")
+        if previous is not None:
+            result.claim_events = claims_mod.diff(previous, claims)
+        self._seen["claims"] = claims_mod.snapshot(claims)
+        await self._store.async_save(self._seen)
 
     def _contract_name(self, contract: dict[str, Any]) -> str:
         """Device name: '<prefix> <name>' if configured, else the portal's label."""

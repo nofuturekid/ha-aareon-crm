@@ -91,6 +91,23 @@
       },
       "balance": {
         "name": "Account balance"
+      },
+      "open_requests": {
+        "name": "Open requests"
+      }
+    },
+    "event": {
+      "request_update": {
+        "name": "Request update",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "created": "New request",
+              "status_changed": "Status changed",
+              "landlord_response": "Landlord response"
+            }
+          }
+        }
       }
     }
   },

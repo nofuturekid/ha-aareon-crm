@@ -16,3 +16,12 @@ SERVICE_HOT_WATER = "HOT_WATER"
 SERVICE_KEYS = {SERVICE_HEATING: "heating", SERVICE_HOT_WATER: "hot_water"}
 CONF_PREFIX = "prefix"
 CONF_NAMES = "names"
+
+# Per config entry: what was last seen of requests, so changes during a restart
+# are still reported and a fresh install only records a baseline.
+STORAGE_VERSION = 1
+
+
+def storage_key(entry_id: str) -> str:
+    """Store key of a config entry."""
+    return f"{DOMAIN}.{entry_id}"

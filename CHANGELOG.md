@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Requests: "Open requests" sensor and "Request update" event entity (`created`,
+  `status_changed`, `landlord_response`) on the account device. Seen state is stored, so
+  replies during a restart are reported; a fresh install fires nothing for old
+  requests (#11).
 - "Account balance" sensor per contract (monetary, EUR, value as reported by the
   portal), disabled by default because it is financial data (#13).
 

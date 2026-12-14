@@ -9,6 +9,7 @@ from homeassistant.components.sensor import (
     SensorDeviceClass,
     SensorEntity,
     SensorEntityDescription,
+    SensorStateClass,
 )
 from homeassistant.const import EntityCategory, UnitOfEnergy
 from homeassistant.core import HomeAssistant
@@ -17,8 +18,10 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
+from . import claims
 from .const import DOMAIN, SERVICE_KEYS
 from .coordinator import AareonConfigEntry, AareonCoordinator, ContractData
+from .entity import portal_device
 from .statistics import last_complete_month
 
 PARALLEL_UPDATES = 0
@@ -45,7 +48,10 @@ async def async_setup_entry(
 ) -> None:
     """Create sensors for every service a contract actually has data for."""
     coordinator = entry.runtime_data
-    entities: list[SensorEntity] = [AareonLastUpdateSensor(coordinator)]
+    entities: list[SensorEntity] = [
+        AareonLastUpdateSensor(coordinator),
+        AareonOpenRequestsSensor(coordinator),
+    ]
     for reference, contract in coordinator.data.contracts.items():
         for description in CONSUMPTION_SENSORS:
             service = description.key.removesuffix("_standardized")
@@ -162,15 +168,43 @@ class AareonLastUpdateSensor(CoordinatorEntity[AareonCoordinator], SensorEntity)
         super().__init__(coordinator)
         entry = coordinator.config_entry
         self._attr_unique_id = f"{entry.entry_id}_last_update"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, entry.entry_id)},
-            name=entry.title,
-            manufacturer="Aareon",
-            model="Mieterportal",
-            entry_type=DeviceEntryType.SERVICE,
-        )
+        self._attr_device_info = portal_device(entry)
 
     @property
     def native_value(self) -> datetime:
         """Timestamp of the last successful update."""
         return self.coordinator.data.last_update
+
+
+class AareonOpenRequestsSensor(CoordinatorEntity[AareonCoordinator], SensorEntity):
+    """Number of requests that are not closed; attributes carry no free text."""
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "open_requests"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(self, coordinator: AareonCoordinator) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator)
+        entry = coordinator.config_entry
+        self._attr_unique_id = f"{entry.entry_id}_open_requests"
+        self._attr_device_info = portal_device(entry)
+
+    @property
+    def available(self) -> bool:
+        """Unavailable until the portal returned the requests once."""
+        return super().available and self.coordinator.data.claims is not None
+
+    @property
+    def native_value(self) -> int | None:
+        """Requests whose status is not closed."""
+        items = self.coordinator.data.claims
+        if items is None:
+            return None
+        return sum(not claims.is_closed(c) for c in items)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Counts and the latest request's date and subject."""
+        items = self.coordinator.data.claims
+        return None if items is None else claims.summary(items)

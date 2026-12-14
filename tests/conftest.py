@@ -21,6 +21,7 @@ WORKSHOP_REF = "1000001|1|-2"
 KC = f"{BASE}/realms/tenant/protocol/openid-connect"
 CONTRACTS_URL = f"{BASE}/api/tenant/erp-data-provider/v3/me/contracts?apply-crm-config-filter=1"
 CONSUMPTION_PATH = "/api/tenant/eed/v3/me/consumption/from/"
+CLAIMS_URL = f"{BASE}/api/tenant/claim-management/v3/me/claims?apply-crm-config-filter=1"
 LOGIN_FORM = (
     '<html><form id="kc-form-login" action="'
     f"{BASE}/realms/tenant/login-actions/authenticate?session_code=a&amp;tab_id=b"
@@ -41,9 +42,16 @@ def integration_env(recorder_mock, enable_custom_integrations):
 
 
 def mock_portal(
-    mocker: AiohttpClientMocker, *, password_ok: bool = True, contracts: list | None = None
+    mocker: AiohttpClientMocker,
+    *,
+    password_ok: bool = True,
+    contracts: list | None = None,
+    claims: list | int | None = None,
 ) -> None:
-    """Register the whole Keycloak + API conversation."""
+    """Register the whole Keycloak + API conversation.
+
+    `claims` is the claims list, or an HTTP status to make that endpoint fail.
+    """
     mocker.get(f"{BASE}/", status=301, headers={"Location": f"{BASE}/app/"})
     mocker.get(f"{BASE}/api/auth-info", json={"realm": "tenant", "client-id": "crm-frontend-app"})
     mocker.get(re.compile(rf"{re.escape(KC)}/auth\?"), text=LOGIN_FORM)
@@ -68,6 +76,10 @@ def mock_portal(
         CONTRACTS_URL,
         json=contracts if contracts is not None else load("contracts.json"),
     )
+    if isinstance(claims, int):
+        mocker.get(CLAIMS_URL, status=claims)
+    else:
+        mocker.get(CLAIMS_URL, json=claims if claims is not None else load("claims.json"))
     for ref, fixture in (
         (FLAT_REF, "consumption_flat.json"),
         (WORKSHOP_REF, "consumption_workshop.json"),

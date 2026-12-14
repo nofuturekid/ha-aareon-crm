@@ -91,6 +91,23 @@
       },
       "balance": {
         "name": "Kontostand"
+      },
+      "open_requests": {
+        "name": "Offene Anliegen"
+      }
+    },
+    "event": {
+      "request_update": {
+        "name": "Anliegen-Update",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "created": "Neues Anliegen",
+              "status_changed": "Status geändert",
+              "landlord_response": "Antwort des Vermieters"
+            }
+          }
+        }
       }
     }
   },

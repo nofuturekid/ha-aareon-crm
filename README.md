@@ -64,6 +64,53 @@ for them: use the statistics above for history and the Energy dashboard. Before
 "no longer has a state class" under Developer tools, Statistics, where they can be
 deleted with "Fix issue".
 
+## Requests
+
+The account device (the one with "Last successful update") also shows the requests and
+damage reports you filed in the portal:
+
+- Sensor "Open requests": number of requests that are not closed. A request counts as
+  closed if its status id is 3 (what the portal's web app treats as closed) or its
+  status label is "Closed", "Erledigt" or "Abgeschlossen" (any case); any other or
+  unknown status counts as open. Attributes: `total_requests`,
+  `latest_request_created`, `latest_request_subject`, `latest_landlord_response`.
+- Event entity "Request update" with the event types `created` (new request),
+  `status_changed` and `landlord_response` (a new reply from the landlord; your own
+  replies do not count). Event data: `claim_id`, `subject`, `status` (label) and
+  `time` (creation time, time of the reply, or the latest activity for a status
+  change, as reported by the portal).
+
+What was last seen is stored per account in Home Assistant's `.storage`, so a reply
+that arrives while Home Assistant is restarting is still reported after the start. The
+first update after installing only records the current requests; no events are fired
+for old ones. Removing the integration deletes the stored data. If the portal has no
+requests module or the request fails, the consumption import continues, the sensor
+keeps its last value (or stays unavailable), and the failure is logged once.
+
+Example automation that sends a notification:
+
+```yaml
+alias: Tenant portal request update
+triggers:
+  - trigger: state
+    entity_id: event.example_town_crm_aareon_com_request_update
+    not_from: unavailable
+actions:
+  - action: notify.notify
+    data:
+      title: "Tenant portal: {{ trigger.to_state.attributes.event_type }}"
+      message: >-
+        {{ trigger.to_state.attributes.subject }}
+        ({{ trigger.to_state.attributes.status }})
+```
+
+`not_from: unavailable` keeps the automation quiet when Home Assistant starts and the
+entity restores its last event.
+
+Privacy: the request texts and the messages are never put into states, attributes,
+events, the stored data or diagnostics. The subject is shown (latest request, event
+data) because it is what a notification needs.
+
 ## Naming
 
 On setup (and later in the options) you choose a device name prefix, preset from the
@@ -93,7 +140,8 @@ same two files under `custom_integrations/aareon_crm/` in a pull request to
 - Wrong credentials start the reauthentication flow; no automatic retries, to avoid
   locking the account.
 - A selected contract that disappears from the portal raises a repair issue.
-- Diagnostics download contains no credentials, contract numbers, names or addresses.
+- Diagnostics download contains no credentials, contract numbers, names or addresses,
+  and of the requests only counts and status labels.
 
 ## Development
 
