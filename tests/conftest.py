@@ -42,6 +42,7 @@ def mock_portal(
     mocker: AiohttpClientMocker, *, password_ok: bool = True, contracts: list | None = None
 ) -> None:
     """Register the whole Keycloak + API conversation."""
+    mocker.get(f"{BASE}/", status=301, headers={"Location": f"{BASE}/app/"})
     mocker.get(f"{BASE}/api/auth-info", json={"realm": "tenant", "client-id": "crm-frontend-app"})
     mocker.get(re.compile(rf"{re.escape(KC)}/auth\?"), text=LOGIN_FORM)
     if password_ok:

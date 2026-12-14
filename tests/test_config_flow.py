@@ -60,6 +60,45 @@ async def test_full_flow_suggests_names_and_prefix(hass, aioclient_mock):
     assert result["result"].unique_id == "portal.example.com_user@example.com"
 
 
+ALIAS = "https://example-crmportal.example.com"
+
+
+async def test_alias_host_is_resolved_to_the_portal(hass, aioclient_mock):
+    # Landlord websites link to an alias host whose root redirects to the real
+    # portal while its /api answers HTTP 500 (WoBau Bernau: *-crmportal -> *-crm).
+    # Users paste that link; setup must store the real portal, or it fails.
+    aioclient_mock.get(f"{ALIAS}/", status=302, headers={"Location": f"{BASE}/"})
+    aioclient_mock.get(f"{ALIAS}/api/auth-info", status=500)
+    mock_portal(aioclient_mock)
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {**USER, CONF_PORTAL_URL: f"{ALIAS}/site/login/anmeldung"}
+    )
+    assert result["step_id"] == "contracts"
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_CONTRACTS: [FLAT_REF], CONF_PREFIX: ""}
+    )
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_NAME: "Flat"})
+    assert result["data"][CONF_PORTAL_URL] == BASE
+    assert result["result"].unique_id == "portal.example.com_user@example.com"
+
+
+async def test_redirect_to_plain_http_is_not_followed(hass, aioclient_mock):
+    # Credentials must never be sent to a host reached by a downgrade to HTTP.
+    aioclient_mock.get(f"{ALIAS}/", status=302, headers={"Location": "http://evil.example/"})
+    aioclient_mock.get(f"{ALIAS}/api/auth-info", status=500)
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {**USER, CONF_PORTAL_URL: ALIAS}
+    )
+    assert result["errors"] == {"base": "unknown"}  # the alias /api answered 500
+    assert not [c for c in aioclient_mock.mock_calls if "evil.example" in str(c[1])]
+
+
 async def test_no_contract_selected_is_rejected(hass, aioclient_mock):
     mock_portal(aioclient_mock)
     result = await hass.config_entries.flow.async_init(
@@ -93,7 +132,8 @@ async def test_invalid_url(hass):
     assert result["errors"] == {CONF_PORTAL_URL: "invalid_url"}
 
 
-async def test_duplicate_account_aborts(hass, mock_entry: MockConfigEntry):
+async def test_duplicate_account_aborts(hass, aioclient_mock, mock_entry: MockConfigEntry):
+    mock_portal(aioclient_mock)
     mock_entry.add_to_hass(hass)
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": config_entries.SOURCE_USER}

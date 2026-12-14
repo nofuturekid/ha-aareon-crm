@@ -28,6 +28,7 @@ from .api import (
     AareonAuthError,
     AareonClient,
     AareonConnectionError,
+    async_resolve_base_url,
     normalize_base_url,
 )
 from .const import (
@@ -186,12 +187,14 @@ class AareonConfigFlow(_NamingSteps, ConfigFlow, domain=DOMAIN):
             except ValueError:
                 errors[CONF_PORTAL_URL] = "invalid_url"
             else:
+                session = async_create_clientsession(self.hass)
+                url = await async_resolve_base_url(session, url)
                 await self.async_set_unique_id(
                     f"{urlparse(url).netloc}_{user_input[CONF_USERNAME].strip().lower()}"
                 )
                 self._abort_if_unique_id_configured()
                 client = AareonClient(
-                    async_create_clientsession(self.hass),
+                    session,
                     url,
                     user_input[CONF_USERNAME],
                     user_input[CONF_PASSWORD],

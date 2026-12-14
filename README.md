@@ -6,7 +6,9 @@ full history the portal offers (for example back to 2022). The portal's
 "standardized user" comparison values are imported as well.
 
 The only tenant-specific input is the portal URL (for example
-`https://example-town-crm.aareon.com`).
+`https://example-town-crm.aareon.com`). A link that redirects to the portal, such as the
+`…-crmportal.aareon.com` login link on a landlord's website, is resolved to the portal
+during setup.
 
 Portals known to work:
 

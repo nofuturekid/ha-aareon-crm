@@ -55,6 +55,34 @@ def normalize_base_url(url: str) -> str:
     return f"{parsed.scheme}://{parsed.netloc}"
 
 
+async def async_resolve_base_url(session: aiohttp.ClientSession, url: str) -> str:
+    """Follow redirects of the portal root to the host that serves the portal.
+
+    Landlords link to alias hosts (for example `<name>-crmportal.aareon.com`) whose
+    root redirects to the real portal while their `/api` answers HTTP 500. Only
+    HTTPS targets are followed; an unreachable host is returned unchanged so that
+    the normal flow reports the connection error.
+    """
+    base = normalize_base_url(url)
+    for _ in range(MAX_LOGIN_HOPS):
+        try:
+            resp = await session.get(f"{base}/", allow_redirects=False, timeout=REQUEST_TIMEOUT)
+        except (aiohttp.ClientError, TimeoutError):
+            return base
+        async with resp:
+            location = resp.headers.get("Location") if 300 <= resp.status < 400 else None
+        if not location:
+            return base
+        try:
+            target = normalize_base_url(str(URL(f"{base}/").join(URL(location))))
+        except ValueError:
+            return base
+        if target == base or not target.startswith("https://"):
+            return base
+        base = target
+    return base
+
+
 def _pkce_pair() -> tuple[str, str]:
     verifier = base64.urlsafe_b64encode(secrets.token_bytes(32)).rstrip(b"=").decode()
     challenge = (
