@@ -27,7 +27,7 @@
       },
       "name": {
         "title": "Vertragsname",
-        "description": "Anzeigename für {contract}. Das Gerät heißt \"<Präfix> <Name>\".",
+        "description": "Anzeigename für {contract}. Das Gerät heißt \"Präfix Name\".",
         "data": {
           "name": "Name"
         }
@@ -57,7 +57,7 @@
       },
       "name": {
         "title": "Vertragsname",
-        "description": "Anzeigename für {contract}. Das Gerät heißt \"<Präfix> <Name>\".",
+        "description": "Anzeigename für {contract}. Das Gerät heißt \"Präfix Name\".",
         "data": {
           "name": "Name"
         }

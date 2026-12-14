@@ -8,6 +8,8 @@ full history the portal offers (for example back to 2022). The portal's
 The only tenant-specific input is the portal URL (for example
 `https://example-town-crm.aareon.com`).
 
+Reported to work with LEG Wohnen (`https://portal.leg-wohnen.de`).
+
 **Disclaimer:** this is an unofficial, community-made integration. It is not
 affiliated with, endorsed by or supported by Aareon or Techem; use it at your own risk.
 
@@ -33,6 +35,9 @@ zone, cumulative `sum`, `state` = monthly amount:
 | `aareon_crm:<contract number>_hot_water` | hot water |
 | `aareon_crm:<contract number>_heating_standardized` | heating of the portal's standardized user |
 | `aareon_crm:<contract number>_hot_water_standardized` | hot water of the standardized user |
+
+`<contract number>` is the number as a slug: characters other than letters and digits
+become `_` (`1234/5678.000012.34` becomes `1234_5678_000012_34`).
 
 Only services a contract actually has data for are created. The full history is
 recomputed and re-imported on every update, so the import is idempotent.

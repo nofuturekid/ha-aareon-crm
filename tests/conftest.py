@@ -38,7 +38,9 @@ def integration_env(recorder_mock, enable_custom_integrations):
     """
 
 
-def mock_portal(mocker: AiohttpClientMocker, *, password_ok: bool = True) -> None:
+def mock_portal(
+    mocker: AiohttpClientMocker, *, password_ok: bool = True, contracts: list | None = None
+) -> None:
     """Register the whole Keycloak + API conversation."""
     mocker.get(f"{BASE}/api/auth-info", json={"realm": "tenant", "client-id": "crm-frontend-app"})
     mocker.get(re.compile(rf"{re.escape(KC)}/auth\?"), text=LOGIN_FORM)
@@ -61,7 +63,7 @@ def mock_portal(mocker: AiohttpClientMocker, *, password_ok: bool = True) -> Non
     mocker.post(f"{KC}/logout", status=204)
     mocker.get(
         f"{BASE}/api/tenant/erp-data-provider/contracts?apply-crm-config-filter=1",
-        json=load("contracts.json"),
+        json=contracts if contracts is not None else load("contracts.json"),
     )
     for ref, fixture in (
         (FLAT_REF, "consumption_flat.json"),

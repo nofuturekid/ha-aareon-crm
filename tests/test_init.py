@@ -5,6 +5,7 @@ from __future__ import annotations
 from unittest.mock import patch
 
 from homeassistant.components.diagnostics import REDACTED
+from homeassistant.components.recorder.statistics import valid_statistic_id
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers import issue_registry as ir
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -19,7 +20,7 @@ from custom_components.aareon_crm.const import (
     DOMAIN,
 )
 
-from .conftest import FLAT_REF, mock_portal
+from .conftest import FLAT_REF, load, mock_portal
 
 STATS = "custom_components.aareon_crm.coordinator.async_add_external_statistics"
 
@@ -55,6 +56,28 @@ async def test_setup_imports_statistics_and_creates_sensors(
     assert hass.states.get("sensor.example_st_2_12345_town_workshop_heating") is not None
     last = hass.states.get("sensor.portal_example_com_last_successful_update")
     assert last is not None and last.state.startswith("2026-10-20")
+
+
+async def test_statistic_ids_are_valid_for_contract_numbers_with_separators(
+    hass, aioclient_mock, mock_entry: MockConfigEntry, freezer
+):
+    # LEG Wohnen contract numbers look like "1234/5678.000012.34" (issue #3). The
+    # recorder rejects "/" and "." in a statistic ID and the import failed on every
+    # update. Plain numeric numbers must keep their ID, or existing installations
+    # would lose the link to their imported history.
+    freezer.move_to("2026-10-20 12:00:00+02:00")
+    contracts = load("contracts.json")
+    contracts[0]["number"] = "1234/5678.000012.34"
+    mock_portal(aioclient_mock, contracts=contracts)
+    mock_entry.add_to_hass(hass)
+    with patch(STATS) as add_stats:
+        await hass.config_entries.async_setup(mock_entry.entry_id)
+        await hass.async_block_till_done()
+
+    ids = {c.args[1]["statistic_id"] for c in add_stats.call_args_list}
+    assert "aareon_crm:1234_5678_000012_34_heating" in ids
+    assert "aareon_crm:10002_heating" in ids
+    assert all(valid_statistic_id(i) for i in ids)
 
 
 async def test_consumption_sensors_have_no_state_class(

@@ -20,6 +20,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
+from homeassistant.util import slugify
 
 from .api import AareonAuthError, AareonClient, AareonError
 from .const import (
@@ -142,7 +143,9 @@ class AareonCoordinator(DataUpdateCoordinator[AareonData]):
         """Re-import the full history; rows are upserted by start time."""
         series: dict[str, Any] = build_statistics(contract.months, dt_util.get_default_time_zone())
         for suffix, rows in series.items():
-            statistic_id = f"{DOMAIN}:{contract.number}_{suffix}"
+            # Contract numbers like "1234/5678.000012.34" (LEG) contain characters a
+            # statistic ID rejects; slugify keeps plain numeric numbers unchanged.
+            statistic_id = f"{DOMAIN}:{slugify(contract.number)}_{suffix}"
             metadata = StatisticMetaData(
                 mean_type=StatisticMeanType.NONE,
                 has_sum=True,
