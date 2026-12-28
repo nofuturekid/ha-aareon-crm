@@ -172,6 +172,9 @@ contacted.
 
 ## Releasing
 
+`main` accepts only signed commits with a green `required` check; the rules shared by all
+repositories are in [repo-standards](https://github.com/nofuturekid/repo-standards).
+
 Every pull request adds its line under `## [Unreleased]` in `CHANGELOG.md`
 ([Keep a Changelog](https://keepachangelog.com/en/1.1.0/)). For a release, turn that
 section into `## [x.y.z] - date`.

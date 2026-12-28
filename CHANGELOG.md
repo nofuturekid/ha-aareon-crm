@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- One CI workflow for tests, HACS and hassfest, with fixed versions of its actions and test tools.
+
 ## [0.2.0] - 2026-12-14
 
 ### Added

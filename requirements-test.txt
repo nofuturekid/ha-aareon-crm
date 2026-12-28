@@ -1,2 +1,4 @@
-pytest-homeassistant-custom-component
+pytest-homeassistant-custom-component==0.13.375
+# Home Assistant pins it, the test package does not: from package_constraints.txt of its version.
+habluetooth==7.1.2
 ruff
